@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>世說新語・風雅漫遊</title>
+<meta name="claude:search" content="《世說新語・風雅漫遊》是給國中國文課的古風 RPG 網頁遊戲。玩家遊歷五個章節、閱讀原文並答題，參與互動小遊戲、蒐集名士卡片，最後領取通關證書。畫面是宣紙水墨風格。">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f7f1e3;--dai:#4a6b6e;--wood:#6b4e37;--red:#b83b2a;--gold:#c9a35f}
+*{box-sizing:border-box;margin:0;touch-action:manipulation}
+body{font-family:'Noto Serif TC',serif;background:radial-gradient(#efe6cf,#8f8468);color:#3b2d20;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:6px}
+button{font:inherit;background:var(--paper);border:2px solid var(--wood);border-radius:4px;padding:8px 14px;cursor:pointer;color:inherit;box-shadow:inset 0 0 0 2px var(--gold)}
+button:hover{background:#fff8e6}
+#hud,#tasks,.box{background:var(--paper);border:3px double var(--wood);box-shadow:inset 0 0 30px #b59a6a55}
+#hud{width:min(1180px,100%);display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 10px;font-size:14px}
+#hud button{padding:3px 8px}
+.bar{width:110px;height:10px;border:1px solid var(--wood)}.bar i{display:block;height:100%;background:var(--red)}
+#main{width:min(1180px,100%);display:flex;gap:6px;align-items:flex-start}
+#tasks{width:210px;padding:10px;font-size:13px;line-height:1.9}
+#stage{position:relative;flex:1;aspect-ratio:16/9;max-width:calc((100vh - 80px)*1.777);border:4px solid var(--wood);overflow:hidden}
+#stage svg,#fx{position:absolute;inset:0;width:100%;height:100%}
+#fx{pointer-events:none}
+#stage:after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 70px #3b2d2088;pointer-events:none}
+text{font-family:'Noto Serif TC',serif;paint-order:stroke;stroke:#f7f1e3;stroke-width:4px;font-size:15px;text-anchor:middle}
+g[data-i]{cursor:pointer}
+.glow{animation:g 2s infinite alternate}@keyframes g{to{opacity:.3;r:62}}
+.rage{animation:s .1s infinite}@keyframes s{50%{translate:4px 0}}
+.bob{animation:b 2.4s infinite alternate}@keyframes b{to{translate:0 -3px}}
+#banner{position:absolute;top:8px;left:50%;translate:-50%;background:var(--red);color:#fff;padding:4px 18px;z-index:3;display:none;white-space:nowrap}
+#modal,#cover{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:12px;z-index:10}
+#modal{background:#2a1f1499;display:none}
+.box{width:min(600px,100%);max-height:92vh;overflow:auto;padding:22px;line-height:1.9}
+.box .row{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+#toast{position:fixed;top:12%;z-index:20;pointer-events:none;text-align:center}
+#toast div{background:var(--wood);color:var(--paper);border:1px solid var(--gold);padding:6px 16px;margin:4px;animation:t 3s forwards}
+@keyframes t{80%{opacity:1}to{opacity:0}}
+#cover{background:radial-gradient(#f7f1e3,#cbbd98 70%,#6f7f70);flex-direction:column;gap:18px;perspective:1400px;overflow:auto}
+#book{width:250px;height:350px;background:linear-gradient(100deg,#2f4a4f,#4a6b6e);border-left:14px solid var(--wood);position:relative;box-shadow:0 20px 40px #0006;animation:b 3s infinite alternate;flex:none}
+#book h1{position:absolute;right:45px;top:30px;writing-mode:vertical-rl;background:var(--paper);padding:14px 8px;font-size:30px;letter-spacing:8px;border:3px double var(--wood)}
+#pages{display:none;width:min(720px,100%);grid-template-columns:1fr 1fr;animation:open 1.2s;transform-origin:center}
+#pages p{background:var(--paper);padding:24px;line-height:2.1;box-shadow:inset 0 0 40px #9c835555;opacity:0;animation:in 1.2s forwards}
+#pages p:nth-child(2){animation-delay:1.8s}#pages p:nth-child(3){animation-delay:2.8s;grid-column:1/-1;text-align:center}
+@keyframes open{from{transform:rotateY(80deg) scale(.4);filter:blur(8px) brightness(.3)}}
+@keyframes in{from{filter:blur(5px)}to{opacity:1}}
+.zoom{animation:z 1.2s forwards}@keyframes z{60%{filter:blur(4px) brightness(1.4)}to{scale:5;opacity:0;filter:blur(16px) brightness(3)}}
+.petal{position:absolute;top:-20px;width:12px;height:9px;background:#f2b8c0;border-radius:10px 0;animation:f 8s linear infinite}@keyframes f{to{translate:80px 105vh;rotate:400deg}}
+#pad{position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom));display:grid;grid-template:repeat(3,44px)/repeat(3,44px);z-index:5}
+#act{position:fixed;right:18px;bottom:calc(30px + env(safe-area-inset-bottom));width:74px;height:74px;border-radius:50%;background:var(--red);color:#fff;z-index:5}
+#pad button{padding:0;opacity:.85;user-select:none;touch-action:none}
+@media(pointer:fine){#pad,#act{display:none}}
+@media(max-width:760px){body{justify-content:flex-start;padding-bottom:160px}#main{flex-direction:column}#tasks{width:100%;order:2}#stage{flex:none;width:100%}}
+.str{display:flex;align-items:center;width:100%;height:34px;padding:0 8px;border:0;box-shadow:none;background:none;color:#f3e3bd}
+.str:hover{background:#fff1}.str i{flex:1;height:2px;margin-left:8px;background:linear-gradient(#fff8dc,#a8894f)}
+.str.next i{animation:hint .7s infinite alternate}@keyframes hint{to{background:#ffd95a;box-shadow:0 0 12px 4px #ffd95a}}
+.str.vib i{animation:vib .07s 8}@keyframes vib{25%{translate:0 3px}75%{translate:0 -3px}}
+#qin{background:linear-gradient(#6a321c,#2e140b);border:4px solid #c9a35f;border-radius:40px 14px 14px 40px;padding:14px}
+.hui{display:flex;justify-content:space-around;padding-left:50px;color:#fff6d8;font-size:10px}
+#ink{width:100%;background:#fbf6e9;border:6px double #6b4e37;touch-action:none;cursor:crosshair}
+.poem{margin:12px auto;writing-mode:vertical-rl;height:250px;padding:20px 34px;background:linear-gradient(#fffdf5,#dfe6f3);border:3px double #4a6b6e;font-size:26px;letter-spacing:6px;animation:drift 2s}
+@keyframes drift{from{opacity:0;translate:40px -80px;rotate:14deg}}
+#stage.d1:after,#stage.d2:after,#stage.d3:after{box-shadow:inset 0 0 110px 20px #e0603a99}
+#stage.d2 svg,#stage.d3 svg{animation:sway 2.4s ease-in-out infinite alternate}@keyframes sway{from{rotate:-1.2deg;translate:-5px}to{rotate:1.2deg;translate:5px}}
+.tipsy{rotate:-.8deg;border-radius:34px;letter-spacing:2px;font-style:italic}
+.tug{height:24px;border:2px solid #6b4e37;background:#8a9a95;margin:8px 0}.tug i{display:block;height:100%;width:50%;background:#fffaf0;border-right:6px solid #b83b2a}
+#pull{width:100%;padding:18px;font-size:22px;user-select:none;touch-action:none}
+@media(prefers-reduced-motion:reduce){#stage svg{animation:none!important}}
+.wave{animation:wv .35s ease-in-out infinite alternate}@keyframes wv{from{rotate:-35deg}to{rotate:35deg}}
+.card{border:3px double #6b4e37;padding:14px;background:#fffaf0;box-shadow:inset 0 0 25px #c9a35f66}
+.box.wide{width:min(860px,100%)}
+.album{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:10px;background:#6b4e37;padding:10px;border:4px ridge #c9a35f}
+.album button{padding:8px 4px;font-size:12px;line-height:1.6;min-height:170px}.album button.lock{background:#8f8468;color:#f7f1e3}
+.album svg,.big svg{display:block;margin:auto;width:70px}
+.big{border:6px double #6b4e37;background:radial-gradient(#fffaf0,#eadbb5);padding:18px;text-align:center;animation:flip .7s}.big svg{width:130px}
+.big em{display:block;font-style:normal;color:#b83b2a;margin:6px}
+@keyframes flip{from{transform:perspective(800px) rotateY(90deg)}}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.tabs button{padding:4px 10px;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}.grid button{min-height:96px;padding:4px;font-size:13px;line-height:1.5}.grid svg{display:block;margin:auto;width:44px}
+.grid .sel{background:#ffe9a8}.grid .ok{background:#f6e3a1;box-shadow:0 0 12px 3px #e8bd4a}.grid .no{animation:s .1s 4}.grid .back{background:#4a6b6e;color:#c9a35f;font-size:26px}
+.gold{animation:gold 1.2s 2}@keyframes gold{50%{box-shadow:0 0 45px 18px #ffd95a;background:#fff3bd}}
+</style>
+</head>
+<body>
+<div id="hud"></div>
+<div id="main"><aside id="tasks"></aside><div id="stage"><svg id="svg" viewBox="0 0 960 540"></svg><canvas id="fx" width="960" height="540"></canvas><div id="banner"></div></div></div>
+<div id="pad"><i></i><button data-k="arrowup">▲</button><i></i><button data-k="arrowleft">◀</button><i></i><button data-k="arrowright">▶</button><i></i><button data-k="arrowdown">▼</button></div>
+<button id="act">互動</button>
+<div id="modal"><div class="box"></div></div><div id="toast"></div>
+<div id="cover"></div>
+<script>
+const $=id=>document.getElementById(id),KEY='shishuo1';
+const store={get(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}},set(v){try{localStorage.setItem(KEY,JSON.stringify(v));return true}catch(e){return false}},del(){try{localStorage.removeItem(KEY)}catch(e){}}};
+const fresh=()=>({cards:{},solved:{},drunk:0,liu:false,cup:0,ch:1,hp:100,max:100,xp:0,lv:1,bonus:0,f:{},ach:[],bag:[],q:{}});
+let S=fresh(),P={x:480,y:420},ents=[],target=null,pending=null,keys={},chase=0,playing=false,thrown=0,eggN=0,warm=0,burst={t:0};
+const TITLES=['初學門生','雅量書生','清談新秀','竹林逸才','魏晉第一風流'];
+
+/* ---------- 音效與古箏 ---------- */
+let AC,music=true,note=0;
+function tone(f,d=.5,v=.08,type='triangle',delay=0){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume();const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+delay;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
+const sfx={click:()=>tone(520,.1),ok:()=>[659,880,1047].forEach((f,i)=>tone(f,.6,.1,'sine',i*.1)),bad:()=>tone(150,.4,.12,'sawtooth'),alarm:()=>[0,1,2,3].forEach(i=>tone(i%2?600:800,.15,.08,'square',i*.18)),toss:()=>[300,450,700].forEach((f,i)=>tone(f,.08,.08,'sine',i*.05))};
+const scale=[262,294,330,392,440,523,587,659],tune=[0,2,3,5,4,3,2,0,1,3,5,7,6,5,3,2];
+setInterval(()=>{if(music&&AC&&!(open&&$('qin'))){tone(scale[tune[note%16]],1.6,.045);if(note%4==0)tone(scale[tune[note%16]]/2,2.4,.035);note++}},620);
+
+/* ---------- 介面 ---------- */
+let open=false;
+function modal(html,btns=[['知道了']]){open=true;keys={};target=pending=null;const b=$('modal').firstChild;b.classList.remove('wide');b.classList.toggle('tipsy',S.drunk>=34);b.innerHTML=html+'<div class="row"></div>';btns.forEach(([t,fn])=>{const e=document.createElement('button');e.textContent=t;e.onclick=()=>{sfx.click();open=false;$('modal').style.display='none';fn&&fn()};b.lastChild.append(e)});$('modal').style.display='flex';b.scrollTop=0}
+const say=(n,t,fn)=>modal(`<h3>${n}</h3><p>${t}</p>`,[['好的',fn]]);
+function toast(t){const d=document.createElement('div');d.textContent=t;$('toast').append(d);setTimeout(()=>d.remove(),3000)}
+function ach(n){if(!S.ach.includes(n)){S.ach.push(n);toast('🏮 成就【'+n+'】');sync()}}
+function xp(n){S.xp+=n;const l=Math.min(5,1+Math.floor(S.xp/100));if(l>S.lv){S.max+=10*(l-S.lv);S.lv=l;S.hp=S.max;toast(`晉升 Lv.${l}「${TITLES[l-1]}」體力回滿`)}sync()}
+function heal(n){S.hp=Math.min(S.max,S.hp+n);toast('體力 +'+n);sync()}
+function hurt(n,then){S.hp=Math.max(0,S.hp-n);sfx.bad();sync();if(!S.hp)modal('<h3>心神耗盡・暫歇竹林</h3><p>清風入竹，且飲一盞熱茶。</p>',[['飲茶回復 50 體力',()=>{heal(50);then&&then()}]]);else then&&then()}
+function done(k,n=30){if(!S.f[k]){S.f[k]=1;sfx.ok();toast('✔ 任務完成');xp(n);if(!(open&&$('qin')))finale()}sync()}
+function sync(){if(!playing)return;collect();store.set(S);
+$('hud').innerHTML=`<b>Lv.${S.lv} ${TITLES[S.lv-1]}</b>體力 ${S.hp}/${S.max}<div class="bar"><i style="width:${S.hp/S.max*100}%"></i></div>閱歷 ${S.xp}${S.drunk?'　酒意 '+S.drunk+'%':''}<span style="flex:1"></span>`;
+[['章節',chapters],['行囊・成就',bag],[`🎴 名士卡冊（${Object.keys(S.cards).length}/16）`,album],['存檔',()=>toast(store.set(S)?'已存檔':'此環境無法存檔，仍可繼續遊玩')],[music?'♪ 樂：開':'♪ 樂：關',()=>{music=!music;sync()}]].forEach(([t,f])=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;$('hud').append(b)});
+const c=CH[S.ch],all=c.t.every(t=>S.f[t[0]]);$('tasks').innerHTML=`<b>${c.name}</b><br>`+c.t.map(t=>`<div>${S.f[t[0]]?'✔':'☐'} ${t[1]}${t[0]=='cup'?`（${Object.keys(S.solved).length}/6）`:''}</div>`).join('');
+if(all||S.ch==5){const b=document.createElement('button');b.textContent=S.ch<5?'前往下一章':'領取通關證書';b.onclick=()=>{if(S.ch<5){S.ch++;load()}else cert()};$('tasks').append(b)}}
+function bag(){if(open)return;modal(`<h3>行囊</h3><p>${S.bag.join('、')||'空空如也'}</p><h3>成就圖鑑</h3><p>${['王羲之的燒餅','愛鵝知音','閨閣知音','擲果盈車','群嫗唾之','自慚形穢','藍田的手下敗將','魏晉逃跑大師','清談辯手','成語宗師','知人論世・名士伯樂','過目不忘・記憶大師','清談牌聖・魏晉無雙','高山流水','筆走龍蛇','洛陽紙貴・手速之王','兩手空空・佛系書生','一杯就倒・小醉鬼','劉伶再世・天地為褲'].map(a=>(S.ach.includes(a)?'🏮 ':'🔒 ')+a).join('<br>')}</p>`,[['關閉']])}
+
+/* ---------- 題庫（第一個選項為正解，出題時打亂） ---------- */
+const Q=(q,o,e)=>({q,o:o.split('|'),e});
+const BANK={
+e1:[Q('郗璿微笑遞出一卷竹簡：「既然要替我掌眼，先考考你——我們今日置身的這部《世說新語》，是由南朝宋哪一位文學家召集門客編撰的？」','劉義慶|陶淵明|謝安','南朝宋・臨川王劉義慶召集門客編撰《世說新語》，全書共 36 門。')],
+m1:[Q('郗太傅派門生前往王家的目的為何？','幫女兒挑選女婿|借錢|考察書法','原文「求女婿」，正是替女兒挑好夫婿。'),Q('「遣門生與王丞相書」中的「書」是指什麼？','書信|書本|書法','在此指「書信」。'),Q('王家諸子聽聞求婿時「咸自矜」，反映了什麼心態？','緊張且刻意裝出端莊矜持|漠不關心|討厭這門親事','「咸自矜」是指全都故意裝出端莊矜持的樣子。'),Q('王羲之「東床坦腹食」與諸子對比，凸顯了他什麼特質？','率真自然的真性情|沒禮貌|耳朵不好','透過反差對比，襯托王羲之的坦蕩自在。'),Q('後來人們用哪個成語讚美才貌兼備的好女婿？','東床快婿|東山再起|東施效顰','典故正是出自王羲之「在東床坦腹食」。'),Q('〈坦腹東床〉應該歸入《世說新語》哪一門？','雅量|忿狷|言語','氣度從容坦蕩，屬於〈雅量〉門。')],
+m2:[Q('潘安遊街時婦女熱情投擲水果，形成哪一個成語？','擲果盈車|洛陽紙貴','婦女競相投果滿車，故稱擲果盈車。'),Q('左思雖相貌平平，但他的哪部作品讓「洛陽紙貴」？','《三都賦》|《桃花源記》','左思《三都賦》轟動一時，大家都爭相抄寫。'),Q('王濟看見外甥衛玠後嘆道「珠玉在側，覺我形穢」，衍生哪個成語？','自慚形穢|望梅止渴','指與優秀者相比而感到慚愧。')],
+e3:[Q('《世說新語》在文學體裁上屬於下列哪一種？','志人小說|志怪小說|章回小說','專門記錄名人言行軼事，屬於志人小說。')],
+m3:[Q('「以箸刺之，不得」中的「箸」是指什麼？','筷子|叉子|湯匙','古漢語中，「箸」就是筷子。'),Q('雞蛋刺不到後，王藍田的第一個反應是什麼？','大怒，舉以擲地|笑著放棄|請人重煮','原文「便大怒，舉以擲地」。'),Q('「以屐齒蹍之」中的「屐」是指什麼？','木屐|草鞋|皮靴','「屐」即木屐。'),Q('最後王藍田是如何把這顆雞蛋弄破的？','內口中，齧破即吐之|剝殼細嚼|直接吞掉','他氣到直接放嘴裡咬破再吐掉！'),Q('這則故事生動刻畫了王藍田的哪種性格？','性情急躁易怒|沉著冷靜|寬厚仁慈','一連串失控動作寫盡其急躁。'),Q('〈王藍田食雞子〉應該歸入《世說新語》哪一門？','忿狷|雅量|言語','性情急躁易怒，屬於〈忿狷〉門。')],
+e4:[Q('《世說新語》全書依據內容性質共分為幾門？','36 門|12 門|24 門','全書自德行至仇隙共分為 36 門。')],
+m4:[Q('「謝太傅寒雪日內集」中的「內集」是指？','家庭聚會|朝廷開會|戶外郊遊','「內集」即家族內部的聚會。'),Q('「白雪紛紛何所似？」意思是？','紛紛落下的白雪像什麼？|什麼時候下雪？','「何所似」即「似何」，意思是像什麼。'),Q('謝朗與謝道韞都使用了哪一種修辭技巧？','譬喻|誇飾|排比','兩人都把白雪比喻成生活中的事物。'),Q('謝安為什麼對謝道韞「大笑樂」？','柳絮隨風飛舞更有動態與美感|覺得撒鹽太鹹了','柳絮更能傳神表現白雪輕盈飄舞的姿態。'),Q('後世常以「詠絮之才」稱讚哪一類人？','才華洋溢的女子|擅長騎射的將軍|精通算數的商人','成為傑出才女的代名詞。'),Q('〈詠絮之才〉應歸入《世說新語》哪一門？','言語|雅量|忿狷','謝道韞辭令絕妙，屬於〈言語〉門。')],
+m5:`形容人才貌出眾、性情坦蕩的好女婿|東床快婿|東施效顰|王羲之
+讚美女子才華洋溢、善於作詩|詠絮之才|班門弄斧|謝道韞
+形容男子極為英俊、受人歡迎|擲果盈車|畫蛇添足|潘安
+與優秀者相比而感到自愧不如|自慚形穢|井底之蛙|王濟與衛玠
+曹操行軍無水，騙士兵前方有梅林以解渴|望梅止渴|畫餅充飢|曹操
+形容人小時候聰明伶俐|小時了了|守株待兔|孔融
+比喻只見到事物的一小部分|管中窺豹|對牛彈琴|王獻之
+形容人口才極佳、說話滔滔不絕|口若懸河|掩耳盜鈴|郭象
+形容在眾人之中儀表與才能特別出眾|鶴立雞群|亡羊補牢|嵇紹
+形容兄長與弟弟同樣優秀，難分高下|難兄難弟|葉公好龍|陳元方與陳季方`.split('\n').map(l=>{const a=l.split('|');return Q(a[0],a[1]+'|'+a[2],'典出'+a[3]+'。')})};
+function quiz(k,fin,intro='',i=0){const x=BANK[k][i];if(!x)return fin();const o=[...x.o].sort(()=>Math.random()-.5),id=k+i;
+modal(`${intro}<h3>第 ${i+1}/${BANK[k].length} 題</h3><p>${x.q}</p>`,[...o.map(t=>[t,()=>{const ok=t==x.o[0];if(!(id in S.q)){S.q[id]=ok?1:0;if(ok)xp(10)}
+if(ok){sfx.ok();modal(`<h3>答對了</h3><p>${x.e}</p>`,[['繼續',()=>quiz(k,fin,intro,i+1)]])}else hurt(10,()=>modal('<h3>再想想</h3><p>體力 −10，回頭細讀原文吧。</p>',[['重新作答',()=>quiz(k,fin,intro,i)]]))}]),['稍後再答']])}
+const text=t=>`<p style="border-left:4px solid var(--red);padding-left:10px;margin-bottom:10px">${t}</p>`;
+
+/* ---------- 名士卡冊：名｜稱號｜標籤｜簡介｜成語｜台詞｜取得提示 ---------- */
+const CARDS=`劉義慶|《世說新語》總編大人|#南朝宋宗室 #志人小說王者 #最強八卦整理師|南朝宋的臨川王，召集門客一起把漢末到東晉名士的機智對話、搞笑軼事通通記錄下來，編出《世說新語》。全書分成 36 門，是我們今天認識魏晉風流的超級寶庫！|志人小說、全書三十六門|這些名士太有趣了，不記下來真的太可惜啦！|第一章・答完郗璿的常識題
+郗鑒|慧眼獨具的超級岳父|#不看表面看內在 #東晉太傅 #女兒控爸爸|東晉位高權重的大臣，幫女兒挑老公不看誰裝得最乖，反而覺得那個「躺著吃餅、不在意別人眼光」的王羲之最有膽識與氣度，眼光超準！|坦腹東床|那些坐得筆直的都在演戲，反倒是躺在東床上吃餅的小子最對我胃口！|第一章・向郗鑒稟報
+郗璿|有主見的魏晉千金|#閨閣知音 #拒絕假掰 #書聖夫人|郗太傅的寶貝女兒，本人聰明優雅、也有自己的擇偶標準——討厭刻意裝模作樣的公子，反而欣賞率真自然、不被禮教束縛的真性情之人。|東床快婿|與其找個連吃個蛋都要發火的人，我寧願選坦蕩自在的真君子！|第一章・完成郗璿雙階段互動
+王羲之|躺著拿滿分的真性情書聖|#東床快婿 #天下第一行書 #愛鵝成痴|東晉超有名的書法家，被尊為「書聖」，代表作是《蘭亭集序》。年輕時其他兄弟都裝乖，只有他躺在東廂床上大口吃餅，結果憑這份率真被選為女婿！|東床快婿、入木三分|吃個餅而已，幹嘛那麼緊張？真性情比裝出來的優雅帥多啦！|第一章・完成王羲之問答或書法臨摹
+王家諸子|壓力超大的端莊兄弟檔|#咸自矜 #坐姿滿分 #完美對照組|王丞相府裡的五位公子，一聽說郗太傅要來挑女婿，每個人都緊張到背脊挺得像尺一樣、拼命裝氣質，完美襯托出王羲之的灑脫自然！|咸自矜（全都刻意裝端莊）|腿好麻……但為了當佳婿，我忍！千萬不能動！|第一章・點擊任一位王家子弟
+潘安|魏晉頂級顏值擔當|#擲果盈車 #行走的發電機 #自帶桃花濾鏡|西晉超有名的大帥哥與文學家，每次駕車出門逛街，滿街婦女都會興奮圍住車子狂丟水果示愛，回家時車子往往直接「裝滿水果」！|擲果盈車|咳，今天出門只是想買個菜，怎麼車上又滿到快坐不下了……|第二章・朝潘安馬車丟水果
+左思|靠才華逆襲的硬核文豪|#洛陽紙貴 #內在美王者 #反差萌書生|雖然長相非常普通，但他花了十年寫出轟動全城的《三都賦》，結果洛陽人人搶著買紙抄寫，硬生生讓全城的紙張大缺貨、價格狂漲！|洛陽紙貴（對比：群嫗唾之）|靠臉吃飯頂多帥一陣子，靠才華寫出《三都賦》，可是能讓全洛陽的紙漲價一輩子！|第二章・點擊左思或完成搶紙對戰
+衛玠|帥到被圍觀到暈倒的美少年|#自帶柔光 #珠玉在側 #看殺衛玠|魏晉出了名的絕世美少年，皮膚白淨、氣質像玉雕一樣。可惜體質偏弱，每次出門都被路人擠得水洩不通，傳說最後就是「被看死的」。|自慚形穢、看殺衛玠|各位……可以借過一下嗎？我只是想安靜喝杯茶啦（氣喘）。|第二章・完成顏值比拚
+王濟|被外甥帥到自卑的舅舅|#最強綠葉 #真誠感嘆 #舅舅的無奈|衛玠的舅舅，自己本來也是很有風采的名士，但只要跟絕世美少年衛玠站在一起，就忍不住自卑感嘆「珠玉在側，覺我形穢」。|自慚形穢|不是我不夠帥，是我這外甥自帶萬丈金光啊！|第二章・完成顏值比拚
+王藍田（王述）|一顆蛋引爆的急驚風|#暴走哥 #怒氣值100% #跟蛋有仇|東晉名士王述，年輕時是出了名的超急性子。有次吃雞蛋用筷子戳不到，氣到摔蛋、拿木屐踩，最後塞進嘴裡咬破再吐掉，堪稱魏晉最強反差萌！|忿狷（急躁易怒）|可惡！這顆雞蛋是故意跟我作對嗎？看我的無敵木屐腳——！|第三章・完成問答或追逐戰
+謝安|最愛開家庭讀書會的宰相|#東晉宰相 #家庭聚會主持 #雪景評審|東晉著名的政治家與名士，即使在冷颼颼的下雪天，也喜歡把家裡的晚輩聚在一起聊文學、出題目，是個超會帶動氣氛的長輩！|寒雪內集、大笑樂|白雪紛紛何所似？來來來，大家一人想一句！|第四章・完成主線問答
+謝朗（胡兒）|直球派的撒鹽代表|#撒鹽派 #直覺系詩人 #最佳綠葉堂弟|謝安的姪子，看到大雪紛飛時第一個舉手回答「撒鹽空中差可擬」。雖然比喻寫實直白，但少了點輕盈飄逸的美感，剛好成為謝道韞的神助攻！|撒鹽空中|白白的、一顆一顆掉下來……難道不像撒鹽嗎？|第四章・點擊胡兒或鹽堆
+謝道韞|才思敏捷的魏晉第一才女|#詠絮之才 #最強對句王 #高冷學霸姐姐|謝安最疼愛的姪女，在大雪天說出「未若柳絮因風起」，精準抓住了雪花隨風飄舞的輕盈神韻，從此成為「才女」的代名詞！|詠絮之才|雪哪有鹽巴那麼沉重？你看它們隨風起舞的樣子，是不是更像柳絮呢？|第四章・完成問答或詩箋選詞
+王導|東晉清談雅集主持人|#清談主持 #江左夷吾 #麈尾愛用者|東晉開國元老與重要宰相，也是王羲之的堂伯。他非常喜歡魏晉的「清談」文化，常手持麈尾主持雅集、與名士們談玄論道。|清談、麈尾|清談可不是普通閒聊，談的是《老子》《莊子》的哲理啊！|第五章・與王導對話
+嵇康|竹林七賢之首的音樂男神|#竹林七賢 #廣陵散 #龍章鳳姿|魏晉著名的文學家與音樂家，性情剛烈、不慕榮利，最擅長彈奏古琴名曲〈廣陵散〉，以絕佳氣質被譽為「龍章鳳姿，天質自然」。|廣陵散|琴聲貴在心靜，去試著彈完那首〈清音小調〉吧！|第五章・點擊嵇康
+劉伶|把天地當成褲子的任誕酒仙|#竹林七賢 #天地為棟宇 #已打碼|竹林七賢中最放蕩不羈的酒仙，喝醉時曾把衣服脫光在屋裡走動，被別人笑話還理直氣壯地回嗆：「我把天地當房子、房間當褲子，你們幹嘛跑進我的褲子裡？」|任誕|我以天地為棟宇，屋室為褌衣，諸君何為入我褌中？|第五章・點擊竹葉青酒壺`.split('\n').map(l=>l.split('|'));
+const HAVE=[f=>f.e1,f=>f.r1,f=>f.e1,f=>f.m1||f.calli,f=>f.zhu,f=>f.pan,f=>f.z||f.paper,f=>f.w,f=>f.w,f=>f.m3||f.s3,f=>f.m4,f=>f.hu||f.e4||f.salt,f=>f.m4||f.poem,f=>f.wd,f=>f.kang||f.ji,f=>f.wine||S.liu];
+const LOOK=['#8a5a38','#4f5d52','#eba7b4','#e8ddc4','#6d7f93','#dceaf5','#8d8674','#eef1e6','#4a6b6e','#8c4a3c','#3f5566','#6d7f93','#b9c8ea','#5d4f6d','#e4e0cc','#b98c6a'];
+const face=i=>`<svg viewBox="-30 -100 60 75">${fig(LOOK[i],[1,13].includes(i)?'#999':'#2b2119',i==7?C(0,-64,3,'#ffd95a'):'')}</svg>`;
+function collect(){CARDS.forEach((c,i)=>{if(!S.cards[i]&&HAVE[i](S.f)){S.cards[i]=1;toast(`獲得名士卡面：【${c[0]}】`);sfx.ok()}})}
+function album(){if(open)return;showAlbum()}
+function showAlbum(){modal(`<h3>魏晉風華・人物收藏圖鑑（${Object.keys(S.cards).length}/16）</h3><div class="tabs"><button id="m1">🔗 線索連連看${S.f.match?' ✔ 連連看已通過':''}</button><button id="m2">🃏 記憶翻牌${S.f.memory?' ✔':''}</button><button id="m3">⚔️ 卡牌對決${S.f.battle?' ✔ 卡牌對決已獲勝':''}</button></div><div class="album">${CARDS.map((c,i)=>S.cards[i]?`<button data-c="${i}">${face(i)}<b>${c[0]}</b><br>${c[1]}</button>`:`<button class="lock" disabled><span style="font-size:52px">？</span><br>${c[6]}後解鎖</button>`).join('')}</div>`,[['闔上卡冊']]);
+const b=$('modal').firstChild;b.classList.add('wide');$('m1').onclick=matchGame;$('m2').onclick=memoryGame;$('m3').onclick=battleGame;b.querySelectorAll('[data-c]').forEach(e=>e.onclick=()=>detail(+e.dataset.c))}
+function detail(i){const c=CARDS[i];sfx.click();modal(`<div class="big">${face(i)}<h2>${c[0]}</h2><b>${c[1]}</b><em>${c[2]}</em><p>${c[3]}</p><p><b>關鍵成語／典故：</b>${c[4]}</p><p>「${c[5]}」</p></div>`,[['返回卡冊',showAlbum],['關閉']])}
+
+/* ---------- 三大卡牌玩法 ---------- */
+const CLUE=['召集門客編成分三十六門的志人小說','派門生到王家求女婿的太傅','郗太傅府上的聰慧千金','在東床上坦腹而食的郎君','聽說有人挑女婿，全都刻意端莊','駕車出遊，婦女投果滿車','寫《三都賦》，使全城紙價上漲','風采如珠玉，傳說被「看殺」','嘆道「珠玉在側，覺我形穢」','吃不到雞蛋，以屐齒蹍之','寒雪日問「白雪紛紛何所似？」','答曰「撒鹽空中差可擬」','說出「未若柳絮因風起」','常持麈尾主持清談的丞相','善彈〈廣陵散〉，龍章鳳姿','自稱以天地為棟宇、屋室為褌衣'];
+const PAIR='志人小說|慧眼擇婿|閨閣知音|東床快婿|咸自矜|擲果盈車|洛陽紙貴|看殺衛玠|自慚形穢|以屐齒蹍之|寒雪內集|撒鹽空中|詠絮之才|麈尾清談|廣陵散|屋室為褌衣'.split('|');
+const ASK=`《世說新語》屬於哪一類小說？|志人小說|志怪小說
+郗鑒派門生到王家是為了什麼？|求女婿|借字帖
+郗璿欣賞哪一種人？|率真自然|刻意造作
+王羲之在東床上做什麼？|坦腹而食|端坐讀書
+「咸自矜」的「咸」是什麼意思？|全、都|鹹味
+潘安遊街形成哪個成語？|擲果盈車|洛陽紙貴
+哪部作品讓洛陽紙貴？|《三都賦》|《蘭亭集序》
+下列哪個典故與衛玠有關？|看殺衛玠|聞雞起舞
+「覺我形穢」是什麼意思？|自覺比不上對方|衣服弄髒了
+「以箸刺之」的「箸」是什麼？|筷子|湯匙
+「內集」是指什麼？|家庭聚會|朝廷會議
+胡兒把白雪比作什麼？|撒鹽|柳絮
+「詠絮之才」稱讚哪種人？|有才華的女子|善射的將軍
+清談時名士常手持什麼？|麈尾|笏板
+嵇康擅長彈奏哪首曲子？|廣陵散|十面埋伏
+劉伶的故事屬於哪一門？|任誕|雅量`.split('\n').map(l=>l.split('|'));
+const KIND=[{n:'言語',c:'#4a9b9e',ids:[12,10,13,6],dmg:20},{n:'雅量',c:'#c9a35f',ids:[3,1,2,0],dmg:8,heal:15},{n:'容止',c:'#e08fa0',ids:[5,7,8,14],dmg:16,stun:1},{n:'忿狷／任誕',c:'#b83b2a',ids:[9,15,11,4],dmg:28,self:5}];
+const kindOf=i=>KIND.find(k=>k.ids.includes(i));
+const mix_=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
+const owned=()=>Object.keys(S.cards).map(Number);
+const chapOf=i=>i<5?1:i<9?2:i==9?3:i<13?4:5;
+function need(n){if(owned().length>=n)return false;modal(`<h3>卡面不足</h3><p>需要 ${n} 張，尚缺 ${n-owned().length} 張：<br>${CARDS.map((c,i)=>S.cards[i]?'':`${c[0]}（${c[6]}）`).filter(Boolean).join('<br>')}</p>`,[['返回卡冊',showAlbum]]);return true}
+function gameBox(html){modal(html,[['返回卡冊',showAlbum],['離開',finale]]);$('modal').firstChild.classList.add('wide')}
+function matchGame(){if(need(16))return;const ids=mix_(owned()).slice(0,8);let sel=null,got=0;
+gameBox(`<h3>🔗 線索連連看</h3><p id="msg">先點人物，再點線索。</p><b>人物卡區</b><div class="grid">${ids.map(i=>`<button data-p="${i}">${face(i)}${CARDS[i][0]}</button>`).join('')}</div><b>線索卡區</b><div class="grid">${mix_([...ids]).map(i=>`<button data-l="${i}">${CLUE[i]}</button>`).join('')}</div><button id="peek">偷看卡冊</button><div id="notes" hidden>${ids.map(i=>`<p><b>${CARDS[i][0]}</b>：${CARDS[i][3]}</p>`).join('')}</div>`);
+$('peek').onclick=()=>$('notes').hidden=!$('notes').hidden;
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{sfx.click();sel?.classList.remove('sel');sel=b;b.classList.add('sel')});
+document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{if(!sel){$('msg').textContent='請先點一張人物卡。';return}
+if(sel.dataset.p==b.dataset.l){[sel,b].forEach(e=>{e.classList.remove('sel');e.classList.add('ok');e.disabled=true;e.append(' ✔')});sel=null;sfx.ok();xp(10);$('msg').textContent='配對成功！';
+if(++got==8){ach('知人論世・名士伯樂');once('match',50);$('msg').textContent='✔ 連連看已通過！'}}
+else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no');$('msg').textContent='回去翻翻這位名士的卡面簡介吧！（體力 −5）';hurt(5,S.hp<=5?matchGame:null)}})}
+function memoryGame(){if(need(6))return;const ids=mix_(owned()).slice(0,6),deck=mix_(ids.flatMap(i=>[[i,face(i)+CARDS[i][0]],[i,PAIR[i]]]));let up=[],steps=0,got=0,start=0;
+gameBox(`<h3>🃏 名士對對碰</h3><p id="msg">翻開「人物」與「成語／名言」配成一對。</p><div class="grid">${deck.map((_,k)=>`<button class="back" data-k="${k}">書</button>`).join('')}</div>`);
+const hide=b=>{b.className='back';b.textContent='書'};
+document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;if(up.length>1||!b.classList.contains('back'))return;start=start||Date.now();sfx.click();b.className='';b.innerHTML=deck[k][1];up.push([b,deck[k][0]]);
+if(up.length<2)return;steps++;const [a,c]=up;
+if(a[1]!=c[1])return setTimeout(()=>{hide(a[0]);hide(c[0]);up=[]},800);
+a[0].className=c[0].className='ok';up=[];sfx.ok();if(++got==6){ach('過目不忘・記憶大師');once('memory',35);$('msg').textContent=`全部配對！共 ${steps} 步，用時 ${Math.round((Date.now()-start)/1000)} 秒。`}})}
+let battleId=0;
+function battleGame(){if(need(6))return;const id=++battleId;let me=100,foe=100,weak=false,log=['清談大宗師拱手：「請賜教！」'];
+const alive=()=>id==battleId&&open&&$('arena');
+gameBox('<h3>⚔️ 清談卡牌對決</h3><p style="font-size:13px">卡牌門類是遊戲分組，不等於原文收錄的篇目。</p><div id="arena"></div>');
+const bars=()=>`<p>你的風度值 ${me}</p><div class="bar" style="width:100%"><i style="width:${me}%"></i></div><p>清談大宗師 ${foe}</p><div class="bar" style="width:100%"><i style="width:${foe}%"></i></div><p>${log.slice(-3).join('<br>')}</p>`;
+const render=body=>{$('arena').innerHTML=bars()+body};
+function hand(){const h=mix_(owned()).slice(0,3);render(`<div class="grid" style="grid-template-columns:repeat(3,1fr)">${h.map(i=>{const k=kindOf(i);return`<button data-h="${i}" style="border-color:${k.c}">${face(i)}<b>${CARDS[i][0]}</b><br>〈${k.n}〉<br>傷害 ${k.dmg}${k.heal?'・回復 15':''}${k.stun?'・震懾':''}${k.self?'・自損 5':''}</button>`}).join('')}</div>`);
+document.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>ask(+b.dataset.h))}
+function ask(i){const [q,ok,no]=ASK[i];render(`<p><b>${CARDS[i][0]}・快問快答：</b>${q}</p><div class="tabs">${mix_([ok,no]).map(t=>`<button data-a="${t}">${t}</button>`).join('')}</div>`);
+document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>play(i,b.dataset.a==ok))}
+function play(i,right){const k=kindOf(i),m=right?1.5:.5,d=Math.round(k.dmg*m),h=Math.round((k.heal||0)*m);
+foe=Math.max(0,foe-d);me=Math.max(0,Math.min(100,me+h)-(k.self||0));if(k.stun)weak=true;
+log.push(`${right?'✨ 名士爆擊！':`效果減半。重點：${CARDS[i][0]}—${CARDS[i][4]}。回卡冊複習吧！`} 你派出【${CARDS[i][0]}】，造成 ${d} 傷害${h?`、回復 ${h}`:''}。`);
+const box=$('modal').firstChild;if(right){sfx.ok();box.classList.remove('gold');void box.offsetWidth;box.classList.add('gold')}else sfx.bad();
+if(!foe){ach('清談牌聖・魏晉無雙');once('battle',60);burst={k:'petal',t:400};return over('🎉 你戰勝了清談大宗師！')}
+if(!me)return over('風度盡失，惜敗。（不扣遊戲體力）');
+render('<p>大宗師沉吟出牌中……</p>');setTimeout(()=>{if(alive())enemy()},900)}
+function enemy(){const i=Math.random()*16|0,k=kindOf(i),d=Math.round(k.dmg*(weak?.5:1));weak=false;me=Math.max(0,me-d);if(k.heal)foe=Math.min(100,foe+k.heal);if(k.self)foe=Math.max(1,foe-k.self);
+log.push(`對手派出【${CARDS[i][0]}】發動「${i==9?'怒擲雞子':CARDS[i][4].split('、')[0]}」，對你造成 ${d} 點傷害${k.heal?`，並回復 ${k.heal}`:''}！`);
+if(!me)return over('風度盡失，惜敗。（不扣遊戲體力）');hand()}
+function over(t){render(`<h3>${t}</h3><button id="again">再戰一局</button>`);$('again').onclick=battleGame}
+hand()}
+
+/* ---------- 章節往返與領證總檢核 ---------- */
+const CN=['','一','二','三','四','五'];
+function go(n){S.ch=n;load()}
+function chapters(){if(open||chase)return;modal('<h3>前往已到過的章節</h3>',[...Array.from({length:S.reach||S.ch},(_,i)=>[`第${CN[i+1]}章`,()=>go(i+1)]),['留在這裡']])}
+function missing(){const out=[];for(let n=1;n<=5;n++){const m=CH[n].t.filter(t=>!S.f[t[0]]).map(t=>t[1]+(t[0]=='cup'?`（${Object.keys(S.solved).length}/6）`:''));CARDS.forEach((c,i)=>{if(!S.cards[i]&&chapOf(i)==n)m.push('名士卡：'+c[0])});if(m.length)out.push([n,m])}
+const g=[];if(!S.f.match)g.push('線索連連看尚未通過');if(!S.f.battle)g.push('清談卡牌對決尚未獲勝');if(g.length)out.push([0,g]);return out}
+function checklist(m){modal('<h3>📜 距離通關證書只差一點點！</h3>'+m.map(([n,l])=>`<p><b>${n?`第${CN[n]}章`:'名士卡冊'}</b>：${l.join('、')}</p>`).join(''),
+[...m.filter(([n])=>n&&n!=S.ch).map(([n])=>[`前往第${CN[n]}章`,()=>go(n)]),['開啟名士卡冊',showAlbum],['繼續遊玩']])}
+
+/* ---------- 互動小遊戲 ---------- */
+function finale(){if(S.ch==5&&!S.f.shown&&S.drunk<100&&!missing().length){S.f.shown=1;setTimeout(cert,300)}}
+function xuan(){const tip='郗璿：「王家那邊的事都辦完後，記得回來向我父親郗太傅稟報。」';
+if(S.f.e1)return say('郗璿',tip);
+const stage2=()=>quiz('e1',()=>{ach('閨閣知音');done('e1',30);say('閨閣知音',tip)});
+if(S.f.pick)return stage2();
+const no=t=>()=>say('擇婿對話',t,xuan);
+modal('<h3>郗璿</h3><p>郗璿輕問：「你覺得，什麼樣的男子才配得上我呢？」</p>',[
+['坐姿端正、連眼睛都不敢眨的公子',no('門生 OS：聽起來好累……')],
+['率真自然、不被禮教束縛的真性情之人',()=>{S.f.pick=1;sfx.ok();sync();say('郗璿含笑點頭','「正是如此！快去王家幫我尋訪吧。」',stage2)}],
+['很有錢但脾氣很差的人',no('郗璿搖頭：「那可不行，萬一吃個雞蛋都要發火怎麼辦？」')]])}
+function jikang(){S.f.kang=1;sync();modal('<div class="card"><h3>嵇康｜竹林七賢之首</h3><p>魏晉著名的文學家、思想家與音樂家，性情剛烈、不慕榮利，最擅長彈奏古琴名曲〈廣陵散〉，以風姿特秀著稱，人稱「龍章鳳姿，天質自然」。</p></div>',[
+['請教撫琴秘訣',()=>say('嵇康笑答','「琴聲貴在心靜，你不妨去點旁邊的古琴，試著彈完那首〈清音小調〉吧！」')],
+['名士冷知識小考',jiQuiz],['告辭']])}
+function jiQuiz(){modal('<h3>名士冷知識小考</h3><p>嵇康最擅長且臨終前仍掛念彈奏的古琴名曲是哪一首？</p>',['廣陵散','十面埋伏'].map(t=>[t,()=>{if(t!='廣陵散')return hurt(10,()=>say('再想想','體力 −10。簡介卡裡藏著答案。',jiQuiz));sfx.ok();once('ji',15);say('答對了','嵇康善彈〈廣陵散〉。')}]))}
+function zhuwei(){modal('<div class="card"><h3><ruby>麈<rt>ㄓㄨˇ</rt></ruby>尾</h3><p>麈尾是魏晉時期用鹿類尾巴製成的拂塵狀器物，造型像扇子又像拂塵。當時名士進行「清談」辯論時，手中必持麈尾，既是風度與身分的象徵，也能在談玄說理時邊揮舞邊加強氣勢！</p></div>',[['接過麈尾，揮舞一番',wave],['放回石桌']])}
+function wave(){$('zw')?.remove();const q=['此中妙義，非言可盡～','卿言甚佳，正合我意！','人生貴得適意爾，何能羈宦數千里？'][Math.random()*3|0];sfx.toss();burst={k:'catkin',t:80};
+$('me').insertAdjacentHTML('beforeend',`<g id="zw">${T(0,-175,q)}<g transform="translate(0,-100)"><g class="wave">${D('M0 0V-22','none','stroke="#6b4e37" stroke-width="5"')+D('M0-22q-22-14-7-38q7 8 7 0q0 8 7 0q15 24-7 38','#fffaf0','stroke="#999"')}</g></g></g>`);
+setTimeout(()=>{$('zw')?.remove();if(playing&&S.ch==5){ach('清談辯手');done('fan',35)}},2600)}
+function once(k,n){if(!S.f[k]){S.f[k]=1;xp(n)}}
+function guqin(){const N=['宮','商','角','徵','羽','高宮','高商'],F=[293.66,329.63,392,440,493.88,587.33,659.25],song=[3,4,5,3,2,1,0,3];let i=0,won=false;
+modal(`<h3>七弦古琴・清音小調</h3><p>依金光撥弦：${song.map(n=>N[n]).join('→')}</p><p id="prog">已彈 0／8</p><div id="qin"><div class="hui">${'●'.repeat(13).split('').map(d=>`<span>${d}</span>`).join('')}</div>${N.map((n,k)=>`<button class="str">${n}<i style="height:${4-k*.4}px"></i></button>`).join('')}</div>`,[['收琴',finale]]);
+const st=[...document.querySelectorAll('.str')],hint=()=>st.forEach((b,k)=>b.classList.toggle('next',!won&&k==song[i]));
+st.forEach((b,k)=>{const play=()=>{tone(F[k],1.6,.18);b.classList.remove('vib');void b.offsetWidth;b.classList.add('vib');if(won)return;
+if(k==song[i])i++;else{i=k==song[0]?1:0}
+$('prog').textContent=`已彈 ${i}／8`;if(i==8){won=true;$('prog').textContent='曲成！仍可隨意撥弦。';ach('高山流水');done('qin',40)}hint()};
+b.onpointerdown=play;b.onclick=e=>{if(!e.detail)play()}});hint()}
+function calli(){modal('<h3>硯台・書法臨摹</h3><p id="tip">請在宣紙上寫一個「之」字，或任意揮毫。</p><canvas id="ink" width="600" height="400"></canvas><button id="clr">換一張紙</button> <button id="seal">蓋印完成</button>',[['收筆']]);
+const cv=$('ink'),g=cv.getContext('2d');let len=0,last=null,w=14,sealed=false;
+const pos=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left-6)*600/(r.width-12),y:(e.clientY-r.top-6)*400/(r.height-12),t:e.timeStamp}};
+const dot=(x,y,r)=>{g.fillStyle='#1d1a17';g.beginPath();g.arc(x,y,r,0,7);g.fill()};
+cv.onpointerdown=e=>{if(sealed)return;cv.setPointerCapture(e.pointerId);last=pos(e);w=14;dot(last.x,last.y,w/2)};
+cv.onpointermove=e=>{if(!last)return;const p=pos(e),d=Math.hypot(p.x-last.x,p.y-last.y),v=d/Math.max(1,p.t-last.t);w=w*.7+Math.max(4,20-v*9)*.3;
+for(let j=0;j<d;j+=2){const q=j/d,x=last.x+(p.x-last.x)*q,y=last.y+(p.y-last.y)*q;dot(x,y,w/2);if(Math.random()<.12)dot(x+(Math.random()-.5)*w,y+(Math.random()-.5)*w,1)}len+=d;last=p};
+cv.onpointerup=cv.onpointercancel=()=>last=null;
+$('clr').onclick=()=>{g.clearRect(0,0,600,400);len=0;sealed=false;last=null};
+$('seal').onclick=()=>{if(sealed)return;if(len<300){$('tip').textContent='筆墨尚少，再多寫幾筆。';return}sealed=true;last=null;g.fillStyle='#b83b2a';g.fillRect(510,310,66,66);g.fillStyle='#f7f1e3';g.font='bold 26px serif';g.textAlign='center';g.fillText('風雅',543,340);g.fillText('之印',543,368);$('tip').textContent='鈐印完成！';sfx.ok();ach('筆走龍蛇');once('calli',25)}}
+function paper(){const stack=[150,190,230,370,410,450].map((x,i)=>[0,1,2,3,4].slice(i%3).map(j=>R(x-18,150-j*8,36,7,'#fffaf0','stroke="#a98"')).join('')).join('');
+const room=`<svg viewBox="0 0 600 220" width="100%">${R(0,0,600,220,'#b88c62')}${[60,240,420].map(x=>R(x,15,120,70,'#ffe7a8','stroke="#4a3020" stroke-width="7"')+D(`M${x+40} 15v70m40-70v70M${x} 50h120`,'none','stroke="#4a3020"')).join('')}${[55,110,490,545].map((x,i)=>`<g transform="translate(${x},205)">${fig(['#6d7f93','#7b8b6f','#8a7b93','#937f6d'][i])}</g>`).join('')}${R(125,158,350,55,'#6b4e37','stroke="#3a2616" stroke-width="4"')}${stack}${T(300,110,'洛陽紙鋪')}</svg>`;
+modal(room+'<p>《三都賦》一出，全城搶紙抄寫！10 秒內把宣紙爭奪條拉到 100%。連點按鈕或連按空白鍵。</p><div class="tug"><i id="bar"></i></div><p id="tm">剩餘 10.0 秒</p><button id="pull">開始搶紙</button>',[]);
+let v=50,end=0,timer=null;const show=()=>$('bar').style.width=v+'%';
+const finish=win=>{clearInterval(timer);removeEventListener('keydown',key);removeEventListener('keyup',up);if(win){ach('洛陽紙貴・手速之王');once('win',40)}else{ach('兩手空空・佛系書生');once('lose',20)}S.f.paper=1;sfx[win?'ok':'bad']();sync();
+modal(win?'<h3>洛陽紙貴・手速之王</h3><p>宣紙到手！快抄《三都賦》。</p>':'<h3>兩手空空・佛系書生</h3><p>左思探頭安慰：「沒搶到紙？無妨。我這篇構思了十年，你晚幾天抄，算不了什麼。」</p>',[['返回洛陽長街']])};
+const pull=()=>{if(!timer){end=Date.now()+10000;$('pull').textContent='用力拉！';timer=setInterval(()=>{const left=(end-Date.now())/1000;v=Math.max(0,v-1.2-Math.random()*.1);show();$('tm').textContent=`剩餘 ${Math.max(0,left).toFixed(1)} 秒`;if(left<=0)finish(false)},50);return}v=Math.min(100,v+7);sfx.click();show();if(v>=100)finish(true)};
+const key=e=>{if(e.key==' '){e.preventDefault();if(!e.repeat)pull()}},up=e=>{if(e.key==' ')e.preventDefault()};
+addEventListener('keydown',key);addEventListener('keyup',up);$('pull').onpointerdown=pull}
+function poem(){const card=()=>{burst={k:'catkin',t:300};modal('<div class="poem">未若柳絮因風起</div><p style="text-align:center">柳絮輕揚，恰似雪花隨風迴旋。</p>',[['收下詩箋']])};
+if(S.f.poem)return card();
+modal('<h3>詩箋石桌</h3><p>未若＿＿＿因風起</p>',['鐵塊','柳絮','鹽巴'].map(t=>[t,()=>{if(t!='柳絮')return hurt(10,()=>say('再想想','什麼能輕輕隨風飛起？',poem));sfx.ok();once('poem',20);card()}]))}
+const river=x=>465+34*Math.sin((x-220)/83);
+function mix(){if(S.f.salt&&S.f.cat){burst={k:'mix',t:400};if(!S.f.mix){once('mix',10);say('鹽絮齊飛','謝安驚呼：「又撒鹽、又飛絮，今日這雪下得可真熱鬧！」')}}}
+const WINE=[Q('字謎：「黃絹幼婦，外孫虀臼」猜四字成語','絕妙好辭|才高八斗|洛陽紙貴','色絲＝絕、少女＝妙、女子＝好、受辛＝辭。'),
+Q('字謎：「三人同日見，百花齊放時」猜一字','春|秋|夏','三＋人＋日＝春。'),
+Q('字謎：「一點一橫長，一撇到南洋，南洋有個人，只有一寸長」猜一字','府|廣|應','广＋亻＋寸＝府。'),
+Q('詩詞接龍：「白雪紛紛何所似？」謝道韞接哪一句？','未若柳絮因風起|撒鹽空中差可擬|飛流直下三千尺','謝道韞以柳絮隨風飛舞比喻雪花，贏得「詠絮之才」美名。'),
+Q('詩詞接龍：「白日依山盡」，下一句是？','黃河入海流|更上一層樓|孤帆遠影碧空盡','出自王之渙〈登鸛雀樓〉。'),
+Q('詩詞接龍：「床前明月光」，下一句是？','疑是地上霜|低頭思故鄉|舉頭望明月','出自李白〈靜夜思〉。')];
+function cup(){const n=()=>Object.keys(S.solved).length;
+if(n()>=6){done('cup',30);return say('曲水流觴','六題全數通過，好才思！')}
+while(S.solved[S.cup%6])S.cup++;
+const i=S.cup%6,x=WINE[i],c=ents.find(e=>e.name=='羽觴');c.x=220;
+const end=()=>{if(n()>=6)done('cup',30)};
+modal(`<h3>曲水流觴・行酒令（已通過 ${n()}/6）</h3><p>${x.q}</p>`,[...x.o].sort(()=>Math.random()-.5).map(t=>[t,()=>{S.cup++;
+if(t==x.o[0]){S.solved[i]=1;sfx.ok();xp(10);sync();return say('對得妙！',x.e,end)}
+S.drunk=Math.min(100,S.drunk+34);sfx.bad();draw();sync();const no='這題尚未通過，稍後可再挑戰。';
+if(S.drunk<67)return say('罰酒一觴',`${no}<br>你面泛微紅：「這酒……怎麼有點甜？」（酒意 34%）`);
+if(S.drunk<100)return say('醉意盎然',`${no}<br>名士笑道：「公子酒量見淺，再喝下去就要失態囉！」（酒意 67%）`);
+burst={k:'petal',t:400};ach('一杯就倒・小醉鬼');hurt(10,()=>say('不勝酒力・醉倒溪畔',`${no}<br>體力 −10。名士大笑：「哈哈哈，不勝酒力！先去溪邊捧一掬清涼山泉洗把臉，清醒再來應戰吧！」`))}]),[['放回溪中']])}
+function jug(){S.drunk=100;S.liu=true;sfx.toss();ach('劉伶再世・天地為褲');draw();sync();
+say('《世說新語・任誕》劉伶','劉伶嗜酒放達，有人到屋裡見他不穿衣服而譏笑他，他說：<br>「我以天地為棟宇，屋室為褌衣，諸君何為入我褌中？」<br>白話：我把天地當房屋，把房屋當衣褲，諸位怎麼跑進我的褲子裡來了？<br>名士們連忙遮眼大笑：「快去清涼山泉洗把臉！」',()=>done('wine',10))}
+function wash(){if(!S.drunk)return say('清涼山泉','泉水沁涼，神清氣爽。');S.drunk=0;S.liu=false;sfx.ok();draw();sync();say('醒酒了','掬泉洗面，酒意全消，恢復如常！',finale)}
+
+/* ---------- SVG 繪圖 ---------- */
+const T=(x,y,t,c='#3b2d20')=>`<text x="${x}" y="${y}" fill="${c}">${t}</text>`;
+const R=(x,y,w,h,f,x2='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" ${x2}/>`;
+const C=(x,y,r,f,x2='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${x2}/>`;
+const D=(d,f,x2='')=>`<path d="${d}" fill="${f}" ${x2}/>`;
+function fig(robe,hair='#2b2119',ex='',trim='#f7f1e3'){return `<ellipse cy="2" rx="24" ry="6" fill="#0003"/><g class="bob">${D('M-24 0Q-18-45-11-52H11Q18-45 24 0Z',robe,'stroke="#4a3526"')}${D('M-11-52L0-30L11-52','none',`stroke="${trim}" stroke-width="4"`)}${D('M-12-46Q-32-30-28-16L-13-24M12-46Q32-30 28-16L13-24',robe,'stroke="#4a3526"')}${R(-13,-27,26,5,'#6b4e37')}${C(0,-65,13,'#f3d5b5')}${D('M-14-66Q-12-86 0-81Q14-84 14-65Q6-76-14-66',hair)}${C(0,-83,6,hair)}${C(-5,-64,1.6,'#222')}${C(5,-64,1.6,'#222')}${ex}</g>`}
+const fan=D('M22-22L38-52','none','stroke="#6b4e37" stroke-width="3"')+D('M38-52q-12-16 4-24q14 12-4 24','#eee8d8','stroke="#888"');
+function roof(x,y,w){let s=R(x+20,y+40,w-40,120,'url(#wall)')+R(x+28,y+40,8,120,'#7a2f22')+R(x+w-36,y+40,8,120,'#7a2f22');
+for(const i of [.2,.68]){const a=x+w*i;s+=R(a,y+68,w*.13,60,'url(#win)','stroke="#6b4e37" stroke-width="4"')+D(`M${a} ${y+88}h${w*.13}m-${w*.13} 20h${w*.13}M${a+w*.043} ${y+68}v60m${w*.043} -60v60`,'none','stroke="#6b4e37"')}
+s+=D(`M${x-15} ${y+32}Q${x+35} ${y+48} ${x+60} ${y}H${x+w-60}Q${x+w-35} ${y+48} ${x+w+15} ${y+32}L${x+w-10} ${y+55}H${x+10}Z`,'url(#tile)','stroke="#263d40" stroke-width="3"');
+for(let a=x+55;a<x+w-45;a+=20)s+=D(`M${a} ${y+5}v46`,'none','stroke="#9bb0ad" stroke-width="3" opacity=".6"');return s+R(x+55,y-6,w-110,8,'#263d40')}
+const bamboo=(x,y)=>[0,22,44].map((d,i)=>D(`M${x+d} ${y}q8-100 ${i*3}-210`,'none','stroke="#5f8250" stroke-width="8" stroke-dasharray="40 3"')+D(`M${x+d} ${y-150-i*20}q30-25 50-5q-28 10-50 5q-30-30-48-8q22 16 48 8`,'#6f9a5b')).join('');
+const blossom=(x,y)=>D(`M${x} ${y}q10-60 60-90m-48 50q-30-10-40-35`,'none','stroke="#5a3d2b" stroke-width="7"')+[[60,-90],[40,-75],[-28,-75],[20,-50],[-10,-45],[48,-98]].map(p=>C(x+p[0],y+p[1],9,'#f0a9b5')+C(x+p[0],y+p[1],3,'#fbe4a0')).join('');
+function scene(ch){const snow=ch==4,sky=snow?['#39466b','#9aa6c4']:['#cfdcd6','#f7f1e3'],grad=(id,a,b)=>`<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+let s=`<defs>${grad('sky',...sky)}${grad('wall','#f4ead2','#d8c49c')}${grad('tile','#4a6b6e','#2c4548')}${grad('win','#ffe7a8','#c98f4e')}${grad('pond','#9fc4bd','#4a6b6e')}<pattern id="floor" width="80" height="44" patternUnits="userSpaceOnUse">${R(0,0,80,44,snow?'#e6e9f0':ch==3?'#b88c62':'#b9b7a5')}${D('M0 0H80M0 22H80M20 0V22M60 22V44','none','stroke="#0003" stroke-width="2"')}</pattern></defs>${R(0,0,960,250,'url(#sky)')}${D('M0 230Q130 40 260 190Q390 70 520 200Q700 20 960 210V250H0','#8fa39a','opacity=".6"')}${R(0,230,960,310,'url(#floor)')}`;
+if(ch==1)s+=roof(30,80,360)+roof(540,80,390)+T(210,75,'郗鑒府邸')+T(735,75,'王丞相府')+R(455,100,14,190,'#6b4e37')+`<ellipse cx="825" cy="465" rx="115" ry="55" fill="url(#pond)" stroke="#6b6b5a" stroke-width="8"/><ellipse cx="825" cy="465" rx="70" ry="28" fill="none" stroke="#fff8"/>`+blossom(440,300);
+if(ch==2){s+=roof(10,80,290)+roof(335,95,290)+roof(660,80,290);for(const x of [80,800])s+=R(x,285,120,30,'#6b4e37')+D(`M${x-10} 255h140l-15-30h-110z`,'#b83b2a');for(let i=0;i<9;i++)s+=C(95+i*11,283,7,['#e8798a','#d8c84a','#9b4f7a'][i%3]);s+=T(140,248,'鮮果攤','#fff')+T(860,248,'茶肆','#fff')}
+if(ch==3){s=s.replace('url(#sky)','#8b6444')+R(0,0,960,250,'#8b6444');for(let x=40;x<900;x+=230)s+=R(x,50,170,150,'url(#win)','stroke="#4a3020" stroke-width="10"')+D(`M${x+57} 50v150m57-150v150M${x} 100h170m-170 50h170`,'none','stroke="#4a3020" stroke-width="4"');s+=R(0,225,960,14,'#4a3020')+D('M355 425q10-22 22-4l8-14l8 18q14-8 16 6q-28 14-54-6','#fff6dc','stroke="#a88" stroke-width="2"')+T(382,450,'滑溜蛋殼')}
+if(snow)s+=roof(280,80,400)+T(480,75,'謝家議事堂')+bamboo(40,330)+bamboo(850,330)+D('M20 330q70-40 150 0M800 330q70-40 150 0','#fff');
+if(ch==5){for(let x=10;x<960;x+=105)s+=bamboo(x,290+(x%3)*8);s+=`<ellipse cx="480" cy="385" rx="120" ry="38" fill="#9a9c8c" stroke="#666" stroke-width="5"/>`;const d='M'+Array.from({length:28},(_,i)=>`${200+i*21} ${river(200+i*21)-4}`).join('L');s+=D(d,'none','stroke="#6b7d62" stroke-width="44" stroke-linecap="round"')+D(d,'none','stroke="#8fc0bd" stroke-width="32" stroke-linecap="round"')}
+return s}
+
+/* ---------- 章節 ---------- */
+const E=(x,y,name,art,fn,o={})=>({x,y,name,art,fn,...o});
+const egg=(k,f,who,intro)=>()=>S.f[f]?say(who,'方才的常識，答得好！'):quiz(k,()=>done(f,20),intro);
+const main=(k,intro,fin)=>()=>S.f.m1&&k=='m1'?say('求婿家書','已讀過。快去向郗鑒稟報。'):S.f[k]?say('學問已成','本章主線已完成。'):quiz(k,fin||(()=>done(k,40)),intro);
+const desk=R(-40,-35,80,12,'#6b4e37')+R(-32,-23,7,25,'#4a3020')+R(25,-23,7,25,'#4a3020')+R(-18,-43,36,9,'#fffaf0');
+const CH={
+1:{name:'第一章 坦腹東床',start:[240,430],fx:'petal',role:'你是郗鑒的門生，奉命前往王丞相府求婿。完成任務後回郗鑒身旁稟報。',
+t:[['m1','主線：讀家書（案几）並答題'],['s1','支線：取燒餅餵大白鵝'],['calli','支線：硯台書法臨摹'],['e1','郗璿：擇婿對話＋常識問答'],['r1','稟報郗鑒']],
+e:()=>[E(90,330,'郗鑒',fig('#4f5d52','#bbb',D('M-7-55q7 24 14 0','#ddd')),()=>{if(S.f.r1)return say('郗鑒','快婿已定！');if(S.f.m1&&S.f.s1&&S.f.e1&&S.f.calli){S.ch=2;S.f.r1=1;xp(30);say('郗鑒','「正此好！」那東床坦腹者，正是吾婿。第一章完成！',load)}else say('郗鑒','去王家東廂看看。支線、彩蛋與主線皆完成後再來稟報。')}),
+E(190,315,'郗璿',fig('#eba7b4','#2b2119',C(10,-80,4,'#c9a35f')),xuan),
+E(300,400,'求婿家書案几',desk,main('m1',text('郗太傅在京口，遣門生與王丞相書，求女婿。丞相語郗信：「君往東廂，任意選之。」……王家諸子咸自矜，唯有一郎在東床坦腹食，如不聞。'))),
+...[0,1,2,3,4].map(i=>E(535+i*55,300,i==2?'王家子弟':'',fig(['#6d7f93','#7b8b6f','#8a7b93','#937f6d','#5e8588'][i]),()=>{S.f.zhu=1;sync();say('王家子弟（內心獨白）',['腿好麻，但不能動……','衣領有沒有沾到糕點屑？','我笑得夠不夠端莊？嘴角好痠。','剛背的那句經書是什麼來著？','隔壁那位怎麼坐得比我還直！'][Math.random()*5|0])})),
+E(880,330,'王羲之（東床）',R(-60,-22,120,24,'#8a5a38')+R(-60,-60,12,40,'#6b4e37')+`<g transform="translate(10,-12) rotate(-38)">${fig('#e8ddc4','#2b2119','<ellipse cy="-36" rx="8" ry="11" fill="#f3d5b5"/>'+C(27,-18,9,'#d59a4e'))}</g>`,()=>say('王羲之','（敞衣倚床，嚼著胡餅）求婿？哦，餅挺香的。')),
+E(930,385,'硯台','<ellipse cy="-6" rx="20" ry="11" fill="#333"/><ellipse cy="-8" rx="11" ry="5" fill="#111"/>',calli),
+E(810,385,S.bag.includes('燒餅')||S.f.s1?'':'王羲之的燒餅',S.bag.includes('燒餅')||S.f.s1?'':C(0,-10,13,'#d59a4e','stroke="#8a5a20" stroke-width="3"'),()=>{if(S.f.s1||S.bag.includes('燒餅'))return;S.bag.push('燒餅');ach('王羲之的燒餅');draw()}),
+E(825,475,'大白鵝',D('M-25-12Q0 10 28-15Q10-28-5-22Q-30-25-22-55Q-35-65-42-50L-30-46Q-38-12-25-12','#fff','stroke="#777"')+D('M-42-50l-13 4l14 3','#e8902c')+C(-32,-53,2,'#000'),()=>{if(S.f.s1)return say('大白鵝','嘎！');if(!S.bag.includes('燒餅'))return say('大白鵝','嘎嘎！（牠盯著東床旁的燒餅）');S.bag=S.bag.filter(x=>x!='燒餅');S.bonus=10;S.max+=10;S.hp=S.max;ach('愛鵝知音');done('s1')})]},
+2:{name:'第二章 洛陽容止',start:[480,470],fx:'petal',role:'你是初到洛陽的遊客。美男潘安、才子左思、璧人衛玠，都在這條長街上。',
+t:[['m2','主線：茶肆聽八卦答題'],['s2','支線：向潘安擲果 5 次'],['paper','支線：紙鋪搶紙大作戰'],['z','彩蛋：點擊左思'],['w','彩蛋：拜見衛玠與王濟']],
+e:()=>[E(850,345,'茶肆路人',desk+`<g transform="translate(50,0)">${fig('#8b7355')}</g>`,()=>modal('<p>「聽說沒？衛玠進城，看的人牆一圈又一圈，他體弱，竟被『看殺』了！」</p>',[['追問典故（主線）',main('m2')],['離開']])),
+E(250,315,'衛玠',C(0,-45,52,'#ffe08a','class="glow" opacity=".7"')+fig('#eef1e6','#2b2119','', '#c9a35f'),beauty),
+E(340,315,'王濟',fig('#4a6b6e','#333',fan),beauty),
+E(500,400,'左思',fig('#8d8674','#2b2119',D('M-7-57q7-4 14 0','none','stroke="#555"')),()=>{burst={k:'spit',t:90,x:ents[3].x,y:ents[3].y-60};sfx.toss();ach('群嫗唾之');done('z',20);say('左思・群嫗唾之','老嫗們：「呸呸呸！學什麼潘郎遊街！」<br>左思抹臉：「以貌取人！待我《三都賦》寫成，教妳們買不起紙！」')},{move:[380,620,25]}),
+E(200,455,'潘安（點車擲果）',D('M-75-30Q-75-100 0-100Q60-100 60-30Z','#f3b9c4','stroke="#b83b2a" stroke-width="3"')+`<g transform="translate(-5,-28) scale(.85)">${fig('#dceaf5','#222',fan)}</g>`+R(-75,-36,140,22,'#c66b7c')+C(-45,-10,18,'none','stroke="#6b4e37" stroke-width="6"')+C(35,-10,18,'none','stroke="#6b4e37" stroke-width="6"')+D('M65-25h40l15-25l12 8l-12 14v28m-40-24v24','none','stroke="#8a6a4a" stroke-width="9"'),()=>{S.f.pan=1;thrown++;sfx.toss();burst={k:'fruit',t:30,x:P.x,y:P.y-50,tx:ents[4].x,ty:ents[4].y-60,c:['#e8798a','#d8c84a','#9b4f7a'][thrown%3]};toast(`擲出${['李','桃','梨'][thrown%3]}！${Math.min(thrown,5)}/5`);sync();if(thrown>=5){ach('擲果盈車');done('s2')}},{move:[120,780,110],far:1}),
+E(600,290,'洛陽紙鋪',R(-40,-55,80,55,'#8a5a38')+D('M-50-55L-35-80H35L50-55Z','#4a6b6e')+[0,1,2,3].map(i=>R(-24,-20-i*7,48,6,'#fffaf0','stroke="#a98"')).join(''),paper)]},
+3:{name:'第三章 藍田食雞子',start:[200,440],fx:'leaf',role:'你是王藍田府上的小書僮。案上有一枚雞子……連點四下，然後快跑！',
+t:[['m3','主線：讀案几文章並答題'],['s3','支線：激怒王藍田並經歷追逐'],['e3','彩蛋：回答侍童']],
+e:()=>[E(650,350,'王藍田',fig('#8c4a3c','#222',D('M-10-72l8 4m12-4l-8 4M-5-56q5-4 10 0','none','stroke="#222" stroke-width="2"')),()=>say('王藍田','哼！我的雞子呢？')),
+E(480,370,'雞子',desk+'<ellipse cy="-52" rx="11" ry="14" fill="#fff6dc" stroke="#a88"/>',poke),
+E(280,320,'案几文章',desk,main('m3',text('王藍田性急。嘗食雞子，以箸刺之，不得，便大怒，舉以擲地。雞子於地圓轉未止，仍下地以屐齒蹍之，又不得……仍內口中，齧破即吐之。'))),
+E(760,470,'木屐',R(-30,-16,26,10,'#8a5a38')+R(6,-16,26,10,'#8a5a38')+D('M-26-6v6m18-6v6m18-6v6m18-6v6M-24-16l7-9l7 9M12-16l7-9l7 9','none','stroke="#4a3020" stroke-width="4"'),()=>say('木屐','鞋底有兩道屐齒。王藍田就是用它去蹍雞子的！')),
+E(890,330,'偷看的侍童',`<g transform="scale(.75)">${fig('#7b8b6f')}</g>`,egg('e3','e3','侍童','<p>侍童小聲：「答得出才告訴你逃命訣竅：繞圈跑！」</p>'))]},
+4:{name:'第四章 詠絮之才',start:[480,490],fx:'snow',role:'你是才女謝道韞。寒雪日，叔父謝安召集家人講論文義。',
+t:[['m4','主線：回答謝安'],['salt','支線：觸碰鹽堆'],['cat','支線：觸碰柳絮堆'],['poem','支線：詩箋石桌對句'],['e4','彩蛋：回答胡兒']],
+e:()=>[E(480,300,'謝安',fig('#3f5566','#999',D('M-7-55q7 26 14 0','#bbb')),main('m4',text('謝太傅寒雪日內集，與兒女講論文義。俄而雪驟，公欣然曰：「白雪紛紛何所似？」兄子胡兒曰：「撒鹽空中差可擬。」兄女曰：「未若柳絮因風起。」公大笑樂。'))),
+E(370,330,'胡兒',fig('#6d7f93'),()=>{S.f.hu=1;sync();egg('e4','e4','胡兒','<p>胡兒：「妹妹，考你一題！」</p>')()}),
+E(600,345,'暖爐',D('M-22-20h44l-8 22h-28z','#4a3020')+D('M-14-20q4-30 14-14q10-24 14 14','#f08a35','class="bob"'),()=>{if(Date.now()<warm)return toast('爐火正溫，稍後再烤');warm=Date.now()+10000;heal(5)}),
+E(220,440,'鹽巴堆',D('M-30 0L0-30L30 0Z','#fff','stroke="#99a"'),()=>{burst={k:'salt',t:240};done('salt',15);mix()}),
+E(740,440,'柳絮堆',[-20,0,20,-8,10].map((x,i)=>C(x,i>2?-20:-6,14,'#fff','stroke="#bbc"')).join(''),()=>{burst={k:'catkin',t:300};done('cat',15);mix()}),
+E(350,455,'詩箋石桌',`<ellipse cy="-24" rx="42" ry="14" fill="#a9adb8" stroke="#667"/>`+R(-10,-20,20,22,'#8b8f9a')+R(-16,-36,32,18,'#fffaf0','transform="rotate(-8)" stroke="#b83b2a"'),poem)]},
+5:{name:'第五章 竹林清談',start:[480,480],fx:'leaf',role:'你已是魏晉名士。入竹林清談，接受成語宗師的終極試煉。',
+t:[['wd','拜會王導'],['kang','拜會嵇康'],['fan','支線：揮舞麈尾'],['qin','支線：彈古琴'],['cup','支線：曲水流觴行酒令'],['wine','彩蛋：竹葉青酒壺'],['m5','主線：成語大會考 10 題']],
+e:()=>[E(220,340,'王導',fig('#5d4f6d','#777',fan),()=>{done('wd',10);say('王導','清談者，談玄理而不談俗務：《老》《莊》《易》，言簡意遠，以機鋒會友。')}),
+E(740,330,'嵇康',fig('#e4e0cc','#222'),jikang),
+E(830,385,'古琴',R(-42,-18,84,16,'#5a2f1c','rx="7"')+D('M-35-14h70m-70 4h70m-70 4h70','none','stroke="#eee" stroke-width=".8"'),guqin),
+E(130,450,'竹葉青',D('M-12 0Q-22-25-7-32V-44H7V-32Q22-25 12 0Z','#6f9a5b','stroke="#345"'),jug),
+E(480,375,'麈尾',D('M0 0V-28','none','stroke="#6b4e37" stroke-width="5"')+D('M0-28q-24-16-8-42q8 8 8 0q0 8 8 0q16 26-8 42','#fffaf0','stroke="#999"'),zhuwei),
+E(580,310,'成語宗師',fig('#b83b2a','#ddd',D('M-8-55q8 34 16 0','#eee'),'#c9a35f'),main('m5','',()=>{ach('成語宗師');done('m5',50)})),
+E(220,river(220),'羽觴',C(0,-6,30,'transparent')+D('M-20-12Q0 8 20-12Z','#b83b2a','stroke="#c9a35f" stroke-width="3"')+D('M-20-12h-8v5h10M20-12h8v5h-10','#c9a35f'),cup,{move:[220,740,35],curve:river,far:1}),
+E(800,480,'清涼山泉',D('M-30 0Q-34-40-8-46Q20-54 30 0Z','#8f998c','stroke="#566"')+D('M-4-36q10 16 0 36','none','stroke="#bfeaf2" stroke-width="9"')+'<ellipse cy="2" rx="34" ry="9" fill="#8fc0bd"/>',wash)]}};
+function beauty(){const side=(x,extra,name,robe)=>`<g transform="translate(${x},140)">${extra}${fig(robe,'#2b2119')}${T(0,22,name)}</g>`;
+const art=`<svg viewBox="0 0 500 170" width="100%">${side(110,'','努力微笑的王濟','#4a6b6e')}${side(390,C(0,-48,58,'#ffe08a','class="glow" opacity=".8"'),'衛玠','#eef1e6')}</svg>`;
+modal(`<h3>顏值光芒・比拚</h3>${art}<p>仙氣計量條（左：王濟，右：衛玠的金光）</p><div class="tug" style="background:#ffd95a"><i id="glow"></i></div><p id="gt">剩餘 5.0 秒</p><button id="pose" style="width:100%">整理衣冠／擺姿勢</button>`,[]);
+let v=50,end=0,timer=0;const show=()=>$('glow').style.width=v+'%';
+$('pose').onclick=()=>{if(!timer){end=Date.now()+5000;timer=setInterval(()=>{const left=Math.max(0,(end-Date.now())/1000);v=Math.max(0,Math.min(v-2,left*12));show();$('gt').textContent=`剩餘 ${left.toFixed(1)} 秒`;
+if(!left){clearInterval(timer);ach('自慚形穢');done('w',30);say('王濟長嘆','「珠玉在側，覺我形穢！」')}},100)}
+v=Math.min(75,v+6);sfx.click();show()}}
+function poke(){if(chase)return;const a=['以箸刺之，不得！','大怒，舉以擲地！','以屐齒蹍之！','內口中，齧破即吐之！'];sfx.toss();toast(a[eggN]+` 怒氣 ${++eggN*25}%`);$('banner').style.display='block';$('banner').textContent='怒氣 '+'▮'.repeat(eggN)+'▯'.repeat(4-eggN);if(eggN==4){eggN=0;chase=10;slip=false;stun=0;sfx.alarm();P.x=120;P.y=480;const g=$('e0');g.classList.add('rage');g.insertAdjacentHTML('afterbegin',R(-34,-96,68,100,'none','id="red" stroke="#e00" stroke-width="5"')+T(30,-95,'💢'))}}
+function endChase(caught){chase=0;$('banner').style.display='none';done('s3');const w=ents[0];w.x=650;w.y=350;draw();if(caught){ach('藍田的手下敗將');hurt(20,()=>say('被抓到了','王藍田：「看你往哪跑！」體力 −20。（再戳雞子可挑戰逃脫）'))}else{ach('魏晉逃跑大師');xp(50);say('逃脫成功','你躲過了王藍田！閱歷 +50。')}}
+
+/* ---------- 引擎 ---------- */
+function mosaic(){const c=['#d9b99b','#c9a35f','#b98c6a','#e8d3b8','#8f7a68'];let m='';for(let i=0;i<20;i++)m+=R(-24+(i%4)*12,-50+Math.floor(i/4)*10,12,10,c[(i*3+i%4)%5]);return m+T(0,-12,'此處已打碼','#b83b2a')+T(0,-102,'何為入我褌中？')}
+function draw(){const lv=S.drunk>=100?3:S.drunk>=67?2:S.drunk>=34?1:0;$('stage').className=lv?'d'+lv:'';ents=CH[S.ch].e().map((e,i)=>{const o=ents[i];if(o&&o.name==e.name&&e.move){e.x=o.x;e.dir=o.dir}return e});
+$('svg').innerHTML=scene(S.ch)+ents.map((e,i)=>`<g data-i="${i}" id="e${i}" transform="translate(${e.x},${e.y})">${e.art}${e.name?T(0,20,e.name):''}${lv==3&&['王導','嵇康','成語宗師'].includes(e.name)?C(-7,-64,7,'#f3d5b5','stroke="#a76"')+C(7,-64,7,'#f3d5b5','stroke="#a76"')+T(0,-98,'哈哈哈'):''}${lv==2&&e.name=='王導'?T(0,-98,'公子酒量見淺！'):''}</g>`).join('')+`<g id="me"><g id="body">${fig(S.ch==4?'#b9c8ea':'#c9a35f','#2b2119',S.ch==4?D('M-26-45Q0-10 30-4','none','stroke="#e9a8c0" stroke-width="6"'):'')}</g>${S.liu?mosaic():''}${lv==1?T(0,-102,'這酒……怎麼有點甜？'):''}${T(0,20,'我','#b83b2a')}</g>`}
+function load(){chase=eggN=thrown=0;burst={t:0};ents=[];$('banner').style.display='none';S.reach=Math.max(S.reach||1,S.ch);if(Object.keys(S.solved).length<6)delete S.f.cup;const c=CH[S.ch];[P.x,P.y]=c.start;draw();sync();say(c.name,c.role)}
+function use(e){if(!e||open)return;if(S.drunk>=100&&e.name!='清涼山泉')return toast('醉得天旋地轉，先去清涼山泉洗臉！');sfx.click();e.fn()}
+function interact(){if(open||!playing)return;let best,d=100;for(const e of ents){if(!e.art)continue;const n=Math.hypot(e.x-P.x,e.y-P.y);if(n<d||e.far&&!best){best=e;d=e.far?99:n}}best?use(best):toast('走近人物或物品再互動')}
+$('svg').onpointerdown=ev=>{if(chase===0&&open)return;const r=$('svg').getBoundingClientRect(),g=ev.target.closest('g[data-i]'),e=g&&ents[g.dataset.i];if(e&&e.far)return use(e);pending=e||null;target=e?{x:e.x,y:e.y+25}:{x:(ev.clientX-r.left)*960/r.width,y:(ev.clientY-r.top)*540/r.height}};
+onkeydown=e=>{if(e.target.tagName=='INPUT'||!playing||open)return;const k=e.key.toLowerCase();if(k==' '){e.preventDefault();if(!e.repeat)interact()}else{if(k.startsWith('arrow'))e.preventDefault();keys[k]=1}};
+onkeyup=e=>keys[e.key.toLowerCase()]=0;onblur=()=>keys={};
+document.querySelectorAll('#pad button').forEach(b=>{b.onpointerdown=e=>{e.preventDefault();keys[b.dataset.k]=1;target=pending=null};b.onpointerup=b.onpointerleave=b.onpointercancel=()=>keys[b.dataset.k]=0});
+$('act').onclick=interact;
+const ctx=$('fx').getContext('2d'),ps=Array.from({length:70},()=>({x:Math.random()*960,y:Math.random()*540,s:.5+Math.random(),a:Math.random()*6}));
+let last=0;
+function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000);last=t;if(!playing)return;
+if(!open){let dx=(keys.arrowright||keys.d||0)-(keys.arrowleft||keys.a||0),dy=(keys.arrowdown||keys.s||0)-(keys.arrowup||keys.w||0);
+if(dx||dy)target=pending=null;else if(target){dx=target.x-P.x;dy=target.y-P.y;if(Math.hypot(dx,dy)<8||pending&&Math.hypot(pending.x-P.x,pending.y-P.y)<55){const e=pending;target=pending=null;dx=dy=0;use(e&&ents.find(n=>n.name==e.name&&n.x==e.x))}}
+let n=Math.hypot(dx,dy);if(n){if(S.drunk>=67){const k=Math.sin(t/220)*.9+(Math.random()-.5)*.6;[dx,dy]=[dx-dy*k,dy+dx*k];n=Math.hypot(dx,dy)}P.x=Math.max(30,Math.min(930,P.x+dx/n*220*dt));P.y=Math.max(265,Math.min(510,P.y+dy/n*220*dt))}
+ents.forEach((e,i)=>{if(e.move){const[a,b,v]=e.move;e.dir=e.dir||1;e.x+=v*dt*e.dir;if(e.x>b){if(e.curve)e.x=a;else e.dir=-1}if(e.curve)e.y=e.curve(e.x);if(e.x<a)e.dir=1;$('e'+i)?.setAttribute('transform',`translate(${e.x},${e.y})`)}});
+if(chase){const w=ents[0],dx=P.x-w.x,dy=P.y-w.y,d=Math.hypot(dx,dy)||1;if(stun>0)stun-=dt;else{w.x+=dx/d*170*dt;w.y+=dy/d*170*dt}if(!slip&&Math.hypot(w.x-382,w.y-425)<40){slip=true;stun=1.5;sfx.toss();toast('王藍田：「哎呀呀！誰丟的蛋殼！」')}$('e0').setAttribute('transform',`translate(${w.x},${w.y})`);chase-=dt;$('banner').textContent=`王藍田暴走！快逃 ${Math.ceil(chase)} 秒`;if(d<32&&stun<=0)endChase(true);else if(chase<=0)endChase(false)}}
+$('me')?.setAttribute('transform',`translate(${P.x},${P.y})`);
+$('body')?.setAttribute('transform',S.drunk>=100&&!S.liu&&!target&&!Object.values(keys).some(Boolean)?'translate(34,-14) rotate(-90)':'');
+particles()}
+function particles(){ctx.clearRect(0,0,960,540);let k=CH[S.ch].fx;if(burst.t>0){burst.t--;if(['salt','catkin','mix','petal'].includes(burst.k))k=burst.k}
+const col={petal:'#efa6b3',snow:'#fff',leaf:'#6f9a5b',salt:'#fff',catkin:'#fffdf4'}[k];ctx.fillStyle=col||'#fff';
+const base=k;ps.forEach((p,i)=>{k=base=='mix'?(i%2?'salt':'catkin'):base;p.a+=.03;if(k=='salt'){p.y+=9*p.s}else{p.y+=(k=='catkin'?.35:1)*p.s;p.x+=Math.sin(p.a)*(k=='catkin'?2:.8)}if(p.y>545){p.y=-5;p.x=Math.random()*960}ctx.beginPath();if(k=='salt')ctx.rect(p.x,p.y,3,6);else ctx.ellipse(p.x,p.y,(k=='catkin'?7:4)*p.s,(k=='leaf'?2:3.5)*p.s,p.a,0,7);ctx.fill()});
+if(burst.t>0&&burst.k=='fruit'){const q=1-burst.t/30;ctx.fillStyle=burst.c;ctx.beginPath();ctx.arc(burst.x+(burst.tx-burst.x)*q,burst.y+(burst.ty-burst.y)*q-160*q*(1-q),11,0,7);ctx.fill()}
+if(burst.t>0&&burst.k=='spit'){ctx.fillStyle='#9fd4e8';for(let i=0;i<24;i++){const r=20+(90-burst.t+i*7)%70;ctx.beginPath();ctx.arc(burst.x+Math.cos(i)*r,burst.y+Math.sin(i)*r,4,0,7);ctx.fill()}}}
+
+/* ---------- 證書 ---------- */
+function cert(){collect();const lack=missing();if(lack.length)return checklist(lack);const score=BANK.m5.filter((_,i)=>S.q['m5'+i]).length,all=Object.values(S.q),sum=all.filter(Boolean).length;
+modal('<h3>結業證書</h3><input id="cl" placeholder="班級" size="8"> <input id="nm" placeholder="姓名" size="10"><canvas id="cv" width="1600" height="1130" style="width:100%"></canvas>',[['下載 PNG 圖片',()=>{savePNG(cv);cert2()}],['返回遊戲開始畫面（重新開始）',()=>{store.del();S=fresh();playing=false;cover()}]]);
+const cv=$('cv'),c=cv.getContext('2d'),cl=$('cl'),nm=$('nm');cl.value=window.savedClass||'';nm.value=window.savedName||'';
+function paint(){window.savedClass=cl.value;window.savedName=nm.value;const w=(t,y,s=38,col='#3b2d20',x=800,wt=400)=>{c.fillStyle=col;c.font=`${wt} ${s}px "Noto Serif TC",serif`;c.textAlign='center';c.fillText(t,x,y,1400)};
+const g=c.createRadialGradient(800,565,200,800,565,1000);g.addColorStop(0,'#f7f1e3');g.addColorStop(1,'#d9c59a');c.fillStyle=g;c.fillRect(0,0,1600,1130);c.strokeStyle='#6b4e37';c.lineWidth=14;c.strokeRect(40,40,1520,1050);c.strokeStyle='#c9a35f';c.lineWidth=4;c.strokeRect(70,70,1460,990);
+w('世說新語・風雅漫遊',190,76,'#4a6b6e',800,900);w('結業證書',280,54);w(`班級：${cl.value||'＿＿＿'}　姓名：${nm.value||'＿＿＿'}`,390,46);
+w(`最終名號：${TITLES[S.lv-1]}　Lv.${S.lv}`,490,44,'#b83b2a',800,700);w(`剩餘體力 ${S.hp}/${S.max}　成語會考 ${score}/10`,570);w(`總答題得分（首次答對）${sum}/${all.length}`,640);w(`名士卡冊：${Object.keys(S.cards).length}/16（連連看✔｜卡牌對決✔）`,695);w('解鎖成就',742,36,'#4a6b6e',800,700);
+for(let i=0;i<S.ach.length;i+=4)w(S.ach.slice(i,i+4).join('　'),790+i/4*46,26);
+c.save();c.translate(1380,210);c.rotate(-.08);c.fillStyle='#b83b2a';c.fillRect(-90,-90,180,180);w('世說',-12,58,'#f7f1e3',0,900);w('奇才',62,58,'#f7f1e3',0,900);c.restore()}
+cl.oninput=nm.oninput=paint;paint();document.fonts?.ready.then(paint)}
+async function savePNG(cv){try{const d=window.claude?await window.claude.use('downloads'):null;if(!d)return toast('此檢視無法下載，請改用截圖保存證書');const data=await new Promise(r=>cv.toBlob(r,'image/png'));await d.save({filename:'世說新語證書.png',data})}catch(e){toast('未完成下載，可再試一次或截圖保存')}}
+function cert2(){setTimeout(cert,100)}
+
+/* ---------- 封面 ---------- */
+function cover(){$('modal').style.display='none';open=false;const c=$('cover');c.className='';c.style.display='flex';
+c.innerHTML=Array.from({length:14},(_,i)=>`<i class="petal" style="left:${i*7}%;animation-delay:-${i*1.7%8}s"></i>`).join('')+`<svg viewBox="0 0 960 200" style="position:absolute;bottom:0;width:100%;opacity:.35">${D('M0 180Q180 20 330 150Q480 40 620 140Q780 0 960 160V200H0','#4a6b6e')}</svg><div id="book"><h1>世說新語</h1></div><div id="pages"><p>千年前的南朝宋，臨川王劉義慶召集門客，將漢末至東晉名士的風流言行、機智對話與真性情，悉數收入這部志人小說之中。</p><p>全書三十六門，記錄了〈雅量〉的坦蕩、〈容止〉的風華、〈忿狷〉的率直、〈言語〉的機鋒。</p><p>此刻，筆墨微漾，春風拂頁——準備好踏入書中，親歷那些傳誦千古的魏晉逸事了嗎？<br><span id="go"></span></p></div><button id="openb" style="position:relative">翻開書卷</button>`;
+$('openb').onclick=()=>{sfx.ok();$('book').remove();$('openb').remove();$('pages').style.display='grid';
+const add=(t,fn)=>{const b=document.createElement('button');b.textContent=t;b.style.margin='6px';b.onclick=()=>{fn();sfx.ok();c.className='zoom';setTimeout(()=>{c.style.display='none';playing=true;load()},1200);$('go').style.pointerEvents='none'};$('go').append(b)};
+add('踏入書中世界（全新開始）',()=>{store.del();S=fresh()});const sv=store.get();if(sv&&sv.ch)add('繼續前緣（讀取存檔）',()=>S={...fresh(),...sv})}}
+cover();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
